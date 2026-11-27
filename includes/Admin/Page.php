@@ -33,18 +33,18 @@ final class Page {
 			__( 'Forecast', 'immens-forecast' ),
 			$capability,
 			'immens-forecast',
-			array( __CLASS__, 'render_forecast' ),
+			array( '\ImmensForecast\Admin\TrafficPage', 'render' ),
 			'dashicons-chart-line',
 			30
 		);
 
 		add_submenu_page(
 			'immens-forecast',
-			__( 'Forecast', 'immens-forecast' ),
-			__( 'Forecast', 'immens-forecast' ),
+			__( 'Andamento', 'immens-forecast' ),
+			__( 'Andamento', 'immens-forecast' ),
 			$capability,
 			'immens-forecast',
-			array( __CLASS__, 'render_forecast' )
+			array( '\ImmensForecast\Admin\TrafficPage', 'render' )
 		);
 
 		add_submenu_page(
