@@ -42,7 +42,7 @@ final class SeriesBuilder {
 			// convertita con gmdate() slitta al giorno precedente in ogni fuso a
 			// est di UTC, sfasando il giorno della settimana (dow) di uno.
 			try {
-				$utc  = new \DateTimeImmutable( (string) $date, new \DateTimeZone( 'UTC' ) );
+				$utc   = new \DateTimeImmutable( (string) $date, new \DateTimeZone( 'UTC' ) );
 				$dow[] = (int) $utc->format( 'w' );
 			} catch ( \Exception $e ) {
 				$dow[] = 0;

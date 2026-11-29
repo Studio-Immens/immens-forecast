@@ -32,8 +32,8 @@ final class Ga4Settings {
 		}
 		check_admin_referer( 'immens_forecast_ga4_save' );
 
-		$property = isset( $_POST['property_id'] ) ? preg_replace( '/\D/', '', wp_unslash( (string) $_POST['property_id'] ) ) : '';
-		$json     = isset( $_POST['service_account'] ) ? trim( wp_unslash( (string) $_POST['service_account'] ) ) : '';
+		$property = isset( $_POST['property_id'] ) ? preg_replace( '/\D/', '', wp_unslash( (string) $_POST['property_id'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by check_admin_referer() above.
+		$json     = isset( $_POST['service_account'] ) ? trim( wp_unslash( (string) $_POST['service_account'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by check_admin_referer() above.
 
 		$clean = array(
 			'property_id'            => $property,
@@ -102,6 +102,7 @@ final class Ga4Settings {
 		echo '<h1>' . esc_html__( 'Google Analytics 4', 'immens-forecast' ) . '</h1>';
 		echo '<p class="if-sub">' . esc_html__( 'Collega la tua proprietà GA4. Serve solo se non usi Koko Analytics o WP Statistics: quelle sorgenti funzionano senza configurazione.', 'immens-forecast' ) . '</p>';
 
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only flash messages after a redirect.
 		if ( isset( $_GET['saved'] ) ) {
 			if ( '1' === (string) $_GET['saved'] ) {
 				echo '<div class="notice notice-success inline"><p>' . esc_html__( 'Impostazioni salvate.', 'immens-forecast' ) . '</p></div>';
@@ -109,6 +110,7 @@ final class Ga4Settings {
 				echo '<div class="notice notice-error inline"><p>' . esc_html( isset( $_GET['msg'] ) ? rawurldecode( (string) $_GET['msg'] ) : __( 'Salvataggio non riuscito.', 'immens-forecast' ) ) . '</p></div>';
 			}
 		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		if ( $configured ) {
 			$test = \ImmensForecast\Traffic\Ga4::daily( 'sessions' );

@@ -501,7 +501,7 @@ final class TrafficPage {
 		if ( abs( $v ) >= 1000 ) {
 			return number_format_i18n( $v, 0 );
 		}
-		return number_format_i18n( $v, $v == (int) $v ? 0 : 1 );
+		return number_format_i18n( $v, ( (float) (int) $v === (float) $v ) ? 0 : 1 );
 	}
 
 	/**
@@ -516,11 +516,11 @@ final class TrafficPage {
 			return;
 		}
 
-		$metric = isset( $_GET['metric'] ) ? sanitize_key( $_GET['metric'] ) : '';
+		$metric = isset( $_GET['metric'] ) ? sanitize_key( $_GET['metric'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only filter.
 		if ( ! isset( $metrics[ $metric ] ) ) {
 			$metric = array_key_first( $metrics );
 		}
-		$days = isset( $_GET['days'] ) ? (int) $_GET['days'] : 365;
+		$days = isset( $_GET['days'] ) ? (int) $_GET['days'] : 365; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only filter.
 		$days = in_array( $days, array( 30, 90, 365 ), true ) ? $days : 365;
 
 		$res     = self::series_for( $metric, $days );
@@ -654,8 +654,8 @@ final class TrafficPage {
 		$fc = self::forecast( $series, 12 );
 
 		// simulatore
-		$growth = isset( $_GET['growth'] ) ? max( -50, min( 50, (float) $_GET['growth'] ) ) : 0.0;
-		$shift  = isset( $_GET['shift'] ) ? max( -50, min( 100, (float) $_GET['shift'] ) ) : 0.0;
+		$growth = isset( $_GET['growth'] ) ? max( -50, min( 50, (float) $_GET['growth'] ) ) : 0.0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only simulator input.
+		$shift  = isset( $_GET['shift'] ) ? max( -50, min( 100, (float) $_GET['shift'] ) ) : 0.0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only simulator input.
 		$scen   = array();
 		if ( $fc && ! empty( $fc['median'] ) && ( 0.0 !== $growth || 0.0 !== $shift ) ) {
 			$last_hist = (float) end( $series )['value'];

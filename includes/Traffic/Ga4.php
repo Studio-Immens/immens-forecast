@@ -70,6 +70,7 @@ final class Ga4 {
 	 * @return string
 	 */
 	private static function b64( $data ) {
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Base64url encoding required by the JWT spec, not obfuscation.
 		return rtrim( strtr( base64_encode( $data ), '+/', '-_' ), '=' );
 	}
 
