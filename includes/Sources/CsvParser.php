@@ -230,12 +230,22 @@ final class CsvParser {
 			$end = (string) current_time( 'Y-m-d' );
 		}
 
-		$step   = ( 'week' === $granularity ) ? '-7 days' : '-1 day';
-		$cursor = $end;
-		$dates  = array();
-		for ( $i = 0, $count = count( $points ); $i < $count; $i++ ) {
-			array_unshift( $dates, $cursor );
-			$cursor = gmdate( 'Y-m-d', (int) strtotime( $cursor . ' ' . $step ) );
+		// strtotime( $cursor . ' -1 day' ) non avanza su tutte le build di PHP
+		// (il singolare "-1 day" non è sempre interpretato) e restituiva la stessa
+		// data, quindi tutte le righe finivano sullo stesso giorno.
+		$step_days = ( 'week' === $granularity ) ? 7 : 1;
+		$dates     = array();
+
+		try {
+			$cursor = new \DateTimeImmutable( $end, new \DateTimeZone( 'UTC' ) );
+		} catch ( \Exception $e ) {
+			$cursor = new \DateTimeImmutable( 'now', new \DateTimeZone( 'UTC' ) );
+		}
+
+		$count = count( $points );
+		for ( $i = 0; $i < $count; $i++ ) {
+			array_unshift( $dates, $cursor->format( 'Y-m-d' ) );
+			$cursor = $cursor->modify( '-' . $step_days . ' days' );
 		}
 		foreach ( $points as $index => $point ) {
 			$points[ $index ]['d'] = $dates[ $index ];

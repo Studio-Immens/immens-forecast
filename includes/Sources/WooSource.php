@@ -129,7 +129,10 @@ final class WooSource implements SourceInterface {
 		global $wpdb;
 
 		$table = $wpdb->prefix . 'wc_order_stats';
-		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) !== $table ) {
+		// esc_like() globale: $wpdb->esc_like() richiede un $wpdb reale, mentre
+		// la funzione copre anche gli stub dei test.
+		$like = function_exists( 'esc_like' ) ? esc_like( $table ) : addcslashes( $table, '_%\\' );
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $like ) ) !== $table ) {
 			return null;
 		}
 
@@ -317,12 +320,28 @@ final class WooSource implements SourceInterface {
 		$interval = ( 'week' === $granularity ) ? '+7 days' : '+1 day';
 		$points   = array();
 		$day      = $start;
-		while ( strcmp( $day, $end ) <= 0 ) {
+		$guard    = 0;
+
+		// Il passo usava gmdate( 'Y-m-d', strtotime( $day . ' +1 day' ) ), ma
+		// strtotime non accetta il singolare "+1 day" in tutte le build di PHP
+		// (restituisce la stessa data) e il while diventava un loop infinito che
+		// esauriva la memoria. DateTime::modify è affidabile e non dipende dal
+		// parsing della stringa.
+		$step_days = ( 'week' === $granularity ) ? 7 : 1;
+		$cursor    = new \DateTimeImmutable( $start, new \DateTimeZone( 'UTC' ) );
+		$limit     = new \DateTimeImmutable( $end, new \DateTimeZone( 'UTC' ) );
+
+		while ( $cursor <= $limit ) {
 			$points[] = array(
-				'd' => $day,
-				'v' => isset( $totals[ $day ] ) ? (float) $totals[ $day ] : 0.0,
+				'd' => $cursor->format( 'Y-m-d' ),
+				'v' => isset( $totals[ $cursor->format( 'Y-m-d' ) ] ) ? (float) $totals[ $cursor->format( 'Y-m-d' ) ] : 0.0,
 			);
-			$day      = gmdate( 'Y-m-d', strtotime( $day . ' ' . $interval ) );
+			$cursor   = $cursor->modify( '+' . $step_days . ' days' );
+
+			// Rete di sicurezza: una serie non può avere più di ~50 anni di punti.
+			if ( ++$guard > 20000 ) {
+				break;
+			}
 		}
 
 		return $points;
@@ -341,6 +360,16 @@ final class WooSource implements SourceInterface {
 	}
 
 	/**
+	 * First day of the month, on a UTC-safe DateTime.
+	 *
+	 * @param string $date Y-m-d.
+	 * @return string Last day of the month as Y-m-d.
+	 */
+	private static function month_last_day( string $date ): string {
+		return ( new \DateTimeImmutable( $date, new \DateTimeZone( 'UTC' ) ) )->format( 'Y-m-t' );
+	}
+
+	/**
 	 * Inclusive monthly chunks covering a day range.
 	 *
 	 * @param string $start First day (Y-m-d).
@@ -350,11 +379,22 @@ final class WooSource implements SourceInterface {
 	private static function month_chunks( string $start, string $end ): array {
 		$chunks  = array();
 		$current = $start;
+		$guard   = 0;
+
+		// Stesso problema di to_points(): "+1 day" con strtotime non avanza in
+		// tutte le build di PHP e il while esauriva la memoria. DateTime è sicuro.
 		while ( strcmp( $current, $end ) <= 0 ) {
-			$month_end = gmdate( 'Y-m-t', strtotime( $current . ' 12:00:00' ) );
+			$cursor    = new \DateTimeImmutable( $current, new \DateTimeZone( 'UTC' ) );
+			$month_end = $cursor->format( 'Y-m-t' );
 			$chunk_end = ( strcmp( $month_end, $end ) > 0 ) ? $end : $month_end;
 			$chunks[]  = array( $current, $chunk_end );
-			$current   = gmdate( 'Y-m-d', strtotime( $chunk_end . ' +1 day' ) );
+
+			$next    = new \DateTimeImmutable( $chunk_end, new \DateTimeZone( 'UTC' ) );
+			$current = $next->modify( '+1 day' )->format( 'Y-m-d' );
+
+			if ( ++$guard > 5000 ) {
+				break;
+			}
 		}
 		return $chunks;
 	}

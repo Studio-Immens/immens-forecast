@@ -31,15 +31,27 @@ final class TrafficPage {
 			}
 			$det = \MA_Traffic::detect( $wpdb );
 			if ( $det['koko'] || $det['wp_statistics'] || $det['ga4'] ) {
-				$out['visits'] = array( 'label' => __( 'Visite', 'immens-forecast' ), 'unit' => '' );
+				$out['visits'] = array(
+					'label' => __( 'Visite', 'immens-forecast' ),
+					'unit'  => '',
+				);
 			}
 		}
 		$registry = \ImmensForecast\Sources\SourceRegistry::build();
 		$woo      = $registry->get( 'woo' );
 		if ( $woo && $woo->is_available() ) {
-			$out['revenue'] = array( 'label' => __( 'Ricavi', 'immens-forecast' ), 'unit' => '€' );
-			$out['orders']  = array( 'label' => __( 'Ordini', 'immens-forecast' ), 'unit' => '' );
-			$out['items']   = array( 'label' => __( 'Pezzi', 'immens-forecast' ), 'unit' => '' );
+			$out['revenue'] = array(
+				'label' => __( 'Ricavi', 'immens-forecast' ),
+				'unit'  => '€',
+			);
+			$out['orders']  = array(
+				'label' => __( 'Ordini', 'immens-forecast' ),
+				'unit'  => '',
+			);
+			$out['items']   = array(
+				'label' => __( 'Pezzi', 'immens-forecast' ),
+				'unit'  => '',
+			);
 		}
 		return $out;
 	}
@@ -95,13 +107,22 @@ final class TrafficPage {
 					}
 				}
 			}
-			return array( 'source' => (string) $source, 'series' => $series, 'granularity' => 'day', 'error' => $err );
+			return array(
+				'source'      => (string) $source,
+				'series'      => $series,
+				'granularity' => 'day',
+				'error'       => $err,
+			);
 		}
 
 		$registry = \ImmensForecast\Sources\SourceRegistry::build();
 		$woo      = $registry->get( 'woo' );
 		if ( ! $woo || ! $woo->is_available() ) {
-			return array( 'source' => '', 'series' => array(), 'granularity' => 'week' );
+			return array(
+				'source'      => '',
+				'series'      => array(),
+				'granularity' => 'week',
+			);
 		}
 		// Si parte dal giornaliero: la granularità la scegliamo in base alla densità.
 		$res = $woo->get_series(
@@ -113,24 +134,44 @@ final class TrafficPage {
 			)
 		);
 		if ( is_wp_error( $res ) || empty( $res['dates'] ) ) {
-			return array( 'source' => 'woo', 'series' => array(), 'granularity' => 'day' );
+			return array(
+				'source'      => 'woo',
+				'series'      => array(),
+				'granularity' => 'day',
+			);
 		}
 
 		$daily = array();
 		foreach ( $res['dates'] as $i => $d ) {
-			$v     = isset( $res['values'][ $i ] ) ? $res['values'][ $i ] : null;
-			$daily[] = array( 'date' => (string) $d, 'value' => null === $v ? 0.0 : (float) $v );
+			$v       = isset( $res['values'][ $i ] ) ? $res['values'][ $i ] : null;
+			$daily[] = array(
+				'date'  => (string) $d,
+				'value' => null === $v ? 0.0 : (float) $v,
+			);
 		}
 
 		// Con vendite rade, settimane quasi tutte a zero: si aggrega al mese.
 		$weeks = self::bucket( $daily, 'week' );
-		$nz    = count( array_filter( array_column( $weeks, 'value' ), function ( $v ) {
-			return (float) $v > 0;
-		} ) );
+		$nz    = count(
+			array_filter(
+				array_column( $weeks, 'value' ),
+				function ( $v ) {
+					return (float) $v > 0;
+				}
+			)
+		);
 		if ( $nz >= 15 || count( $daily ) < 120 ) {
-			return array( 'source' => 'woo', 'series' => $weeks, 'granularity' => 'week' );
+			return array(
+				'source'      => 'woo',
+				'series'      => $weeks,
+				'granularity' => 'week',
+			);
 		}
-		return array( 'source' => 'woo', 'series' => self::bucket( $daily, 'month' ), 'granularity' => 'month' );
+		return array(
+			'source'      => 'woo',
+			'series'      => self::bucket( $daily, 'month' ),
+			'granularity' => 'month',
+		);
 	}
 
 	/**
@@ -161,7 +202,10 @@ final class TrafficPage {
 		ksort( $out );
 		$series = array();
 		foreach ( $out as $d => $v ) {
-			$series[] = array( 'date' => $d, 'value' => (float) $v );
+			$series[] = array(
+				'date'  => $d,
+				'value' => (float) $v,
+			);
 		}
 		return $series;
 	}
@@ -201,12 +245,21 @@ final class TrafficPage {
 			return null;
 		}
 
-		$res = $provider->forecast( array( array( 'id' => 's', 'values' => $values ) ), (int) $horizon, array( 'model' => $model ) );
+		$res = $provider->forecast(
+			array(
+				array(
+					'id'     => 's',
+					'values' => $values,
+				),
+			),
+			(int) $horizon,
+			array( 'model' => $model )
+		);
 		if ( is_wp_error( $res ) || empty( $res['series'][0] ) ) {
 			return null;
 		}
-		$s = $res['series'][0];
-		$q = isset( $s['quantiles'] ) ? $s['quantiles'] : array();
+		$s   = $res['series'][0];
+		$q   = isset( $s['quantiles'] ) ? $s['quantiles'] : array();
 		$out = array(
 			'median' => isset( $s['median'] ) ? $s['median'] : ( isset( $q['0.5'] ) ? $q['0.5'] : array() ),
 			'low'    => isset( $q['0.1'] ) ? $q['0.1'] : array(),
@@ -216,7 +269,16 @@ final class TrafficPage {
 		$back = max( 4, min( 12, (int) floor( count( $values ) / 3 ) ) );
 		if ( count( $values ) >= $back + 10 ) {
 			$cut  = array_slice( $values, 0, -$back );
-			$bres = $provider->forecast( array( array( 'id' => 's', 'values' => $cut ) ), $back, array( 'model' => $model ) );
+			$bres = $provider->forecast(
+				array(
+					array(
+						'id'     => 's',
+						'values' => $cut,
+					),
+				),
+				$back,
+				array( 'model' => $model )
+			);
 			if ( ! is_wp_error( $bres ) && ! empty( $bres['series'][0]['median'] ) ) {
 				$out['back'] = array_map( 'floatval', $bres['series'][0]['median'] );
 			}
@@ -244,11 +306,11 @@ final class TrafficPage {
 		foreach ( $history as $p ) {
 			$hist[] = (float) $p['value'];
 		}
-		$med  = ( $fc && ! empty( $fc['median'] ) ) ? array_map( 'floatval', $fc['median'] ) : array();
+		$med     = ( $fc && ! empty( $fc['median'] ) ) ? array_map( 'floatval', $fc['median'] ) : array();
 		$med_raw = $med; // copia pre-unshift per i tooltip
-		$low  = ( $fc && ! empty( $fc['low'] ) ) ? array_map( 'floatval', $fc['low'] ) : array();
-		$high = ( $fc && ! empty( $fc['high'] ) ) ? array_map( 'floatval', $fc['high'] ) : array();
-		$back = ( $fc && ! empty( $fc['back'] ) ) ? array_map( 'floatval', $fc['back'] ) : array();
+		$low     = ( $fc && ! empty( $fc['low'] ) ) ? array_map( 'floatval', $fc['low'] ) : array();
+		$high    = ( $fc && ! empty( $fc['high'] ) ) ? array_map( 'floatval', $fc['high'] ) : array();
+		$back    = ( $fc && ! empty( $fc['back'] ) ) ? array_map( 'floatval', $fc['back'] ) : array();
 
 		// date future: dall'ultima data nota, un passo per punto
 		$med_dates = array();
@@ -256,7 +318,7 @@ final class TrafficPage {
 		$is_month  = strlen( $last_date ) === 10 && '01' === substr( $last_date, 8, 2 );
 		$cursor    = $last_date;
 		for ( $i = 0, $c = count( $med ); $i < $c; $i++ ) {
-			$cursor = gmdate( 'Y-m-d', strtotime( $cursor . ( $is_month ? ' +1 month' : ' +1 week' ) ) );
+			$cursor      = gmdate( 'Y-m-d', strtotime( $cursor . ( $is_month ? ' +1 month' : ' +1 week' ) ) );
 			$med_dates[] = $cursor;
 		}
 
@@ -267,11 +329,12 @@ final class TrafficPage {
 		if ( $n < 2 ) {
 			return '';
 		}
-		$step = $width / ( $n - 1 );
-		$y    = function ( $v ) use ( $min, $max, $height ) {
-			return $height - 26 - ( ( $v - $min ) / ( ( $max - $min ) ?: 1 ) ) * ( $height - 46 );
+		$step  = $width / ( $n - 1 );
+		$range = ( $max - $min ) ? ( $max - $min ) : 1;
+		$y     = function ( $v ) use ( $min, $max, $height, $range ) {
+			return $height - 26 - ( ( $v - $min ) / $range ) * ( $height - 46 );
 		};
-		$x = function ( $i ) use ( $step ) {
+		$x     = function ( $i ) use ( $step ) {
 			return $i * $step;
 		};
 		$strip = function ( $arr, $offset ) use ( $x, $y ) {
@@ -286,14 +349,14 @@ final class TrafficPage {
 
 		// etichette delle date (inizio, metà, fine)
 		$labels_x = array(
-			0                     => $history[0]['date'] ?? '',
-			(int) ( $n / 2 )      => $history[ (int) ( count( $hist ) / 2 ) ]['date'] ?? '',
-			count( $hist ) - 1    => $history[ count( $hist ) - 1 ]['date'] ?? '',
+			0                  => $history[0]['date'] ?? '',
+			(int) ( $n / 2 )   => $history[ (int) ( count( $hist ) / 2 ) ]['date'] ?? '',
+			count( $hist ) - 1 => $history[ count( $hist ) - 1 ]['date'] ?? '',
 		);
 
 		// griglia orizzontale
 		for ( $g = 0; $g <= 3; $g++ ) {
-			$gy = $y( $max * $g / 3 );
+			$gy   = $y( $max * $g / 3 );
 			$svg .= sprintf( '<line x1="0" y1="%.1f" x2="%d" y2="%.1f" stroke="#eeece4" stroke-width="1"/>', $gy, $width, $gy );
 			$svg .= sprintf( '<text x="2" y="%.1f" font-size="9" fill="#9a9e93">%s</text>', $gy - 3, esc_html( self::num( $max * $g / 3 ) . $unit ) );
 		}
@@ -337,14 +400,14 @@ final class TrafficPage {
 		}
 
 		// separatore presente/futuro
-		$sx = round( $x( count( $hist ) - 1 ), 1 );
+		$sx   = round( $x( count( $hist ) - 1 ), 1 );
 		$svg .= sprintf( '<line x1="%.1f" y1="6" x2="%.1f" y2="%d" stroke="#d8d5ca" stroke-dasharray="2 3"/>', $sx, $sx, $height - 20 );
 		$svg .= sprintf( '<text x="%.1f" y="%d" font-size="9" fill="#9a9e93" text-anchor="middle">oggi</text>', $sx, $height - 6 );
 
 		$svg .= '</svg>';
 
 		// Livello interattivo: una colonna invisibile per punto, con tooltip nativo.
-		$hit  = '<div class="if-hit">';
+		$hit   = '<div class="if-hit">';
 		$dates = array();
 		foreach ( $history as $p ) {
 			$dates[] = $p['date'];
@@ -363,7 +426,7 @@ final class TrafficPage {
 		}
 		// punti futuri: dalla fine dello storico in poi
 		foreach ( $med as $j => $v ) {
-			$idx = count( $hist ) - 1 + $j;
+			$idx  = count( $hist ) - 1 + $j;
 			$hit .= sprintf(
 				'<span class="if-hot if-hot-future" style="left:%.3f%%;width:%.3f%%" title="%s (previsione): %s%s"></span>',
 				$idx * $pcw,
@@ -400,9 +463,12 @@ final class TrafficPage {
 		$s    = 1 + ( (float) $shift / 100 );
 		$step = 0;
 		foreach ( $series as $p ) {
-			$factor  = pow( $g, $step ) * $s;
-			$out[]   = array( 'date' => $p['date'], 'value' => round( (float) $p['value'] * $factor, 2 ) );
-			$step++;
+			$factor = pow( $g, $step ) * $s;
+			$out[]  = array(
+				'date'  => $p['date'],
+				'value' => round( (float) $p['value'] * $factor, 2 ),
+			);
+			++$step;
 		}
 		return $out;
 	}
@@ -457,10 +523,10 @@ final class TrafficPage {
 		$days = isset( $_GET['days'] ) ? (int) $_GET['days'] : 365;
 		$days = in_array( $days, array( 30, 90, 365 ), true ) ? $days : 365;
 
-		$res    = self::series_for( $metric, $days );
-		$series = $res['series'];
-		$unit   = $metrics[ $metric ]['unit'];
-		$weekly = 'week' === $res['granularity'];
+		$res     = self::series_for( $metric, $days );
+		$series  = $res['series'];
+		$unit    = $metrics[ $metric ]['unit'];
+		$weekly  = 'week' === $res['granularity'];
 		$monthly = 'month' === $res['granularity'];
 		$per     = $monthly ? __( 'periodo', 'immens-forecast' ) : ( $weekly ? __( 'settimana', 'immens-forecast' ) : __( 'giorno', 'immens-forecast' ) );
 		$per_pl  = $monthly ? __( 'periodi', 'immens-forecast' ) : ( $weekly ? __( 'settimane', 'immens-forecast' ) : __( 'giorni', 'immens-forecast' ) );
@@ -478,17 +544,37 @@ final class TrafficPage {
 			printf(
 				'<a class="if-chip%s" href="%s">%s</a>',
 				$on ? ' is-on' : '',
-				esc_url( add_query_arg( array( 'metric' => $id, 'days' => $days ), $base ) ),
+				esc_url(
+					add_query_arg(
+						array(
+							'metric' => $id,
+							'days'   => $days,
+						),
+						$base
+					)
+				),
 				esc_html( $m['label'] )
 			);
 		}
 		echo '<span style="width:12px"></span>';
-		foreach ( array( 30 => __( '30 giorni', 'immens-forecast' ), 90 => __( '90 giorni', 'immens-forecast' ), 365 => __( '12 mesi', 'immens-forecast' ) ) as $d => $label ) {
+		foreach ( array(
+			30  => __( '30 giorni', 'immens-forecast' ),
+			90  => __( '90 giorni', 'immens-forecast' ),
+			365 => __( '12 mesi', 'immens-forecast' ),
+		) as $d => $label ) {
 			$on = ( $days === $d );
 			printf(
 				'<a class="if-chip%s" href="%s">%s</a>',
 				$on ? ' is-accent' : '',
-				esc_url( add_query_arg( array( 'metric' => $metric, 'days' => $d ), $base ) ),
+				esc_url(
+					add_query_arg(
+						array(
+							'metric' => $metric,
+							'days'   => $d,
+						),
+						$base
+					)
+				),
 				esc_html( $label )
 			);
 		}
@@ -499,21 +585,49 @@ final class TrafficPage {
 			return;
 		}
 
-		$non_zero = count( array_filter( array_column( $series, 'value' ), function ( $v ) {
-			return (float) $v > 0;
-		} ) );
+		$non_zero = count(
+			array_filter(
+				array_column( $series, 'value' ),
+				function ( $v ) {
+					return (float) $v > 0;
+				}
+			)
+		);
 		$total    = array_sum( array_column( $series, 'value' ) );
 		$avg      = $total / max( count( $series ), 1 );
 		$profile  = \MA_Traffic::monthly_profile( $series );
 		$peaks    = \MA_Traffic::peaks( $profile, 2 );
 		$week     = \MA_Traffic::weekday_profile( $series );
-		$months   = array( 1 => 'gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic' );
-		$names    = array( 1 => 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica' );
+		$months   = array(
+			1 => 'gen',
+			'feb',
+			'mar',
+			'apr',
+			'mag',
+			'giu',
+			'lug',
+			'ago',
+			'set',
+			'ott',
+			'nov',
+			'dic',
+		);
+		$names    = array(
+			1 => 'lunedì',
+			'martedì',
+			'mercoledì',
+			'giovedì',
+			'venerdì',
+			'sabato',
+			'domenica',
+		);
 
 		// KPI
 		echo '<div class="if-grid" style="margin-bottom:14px">';
 		$kp = array(
-			array( __( 'Totale periodo', 'immens-forecast' ), self::num( $total ) . ' ' . $unit, sprintf( _n( '%s ' . $per, '%s ' . $per_pl, count( $series ), 'immens-forecast' ), number_format_i18n( count( $series ) ) ) ),
+			/* translators: %1$s: number of periods, %2$s: unit label. */
+			array( __( 'Totale periodo', 'immens-forecast' ), self::num( $total ) . ' ' . $unit, sprintf( _n( '%1$s %2$s', '%1$s %2$s (total)', count( $series ), 'immens-forecast' ), number_format_i18n( count( $series ) ), $per ) ),
+			/* translators: %s: unit label such as "ordini". */
 			array( __( 'Media', 'immens-forecast' ), self::num( $avg ) . ' ' . $unit, sprintf( __( 'per %s', 'immens-forecast' ), $per ) ),
 			array( __( 'Mese più forte', 'immens-forecast' ), $peaks['high'] ? $months[ $peaks['high'][0]['month'] ] : '—', $peaks['high'] ? $peaks['high'][0]['index'] . '% ' . __( 'sopra la media', 'immens-forecast' ) : '' ),
 			array( __( 'Giorno più forte', 'immens-forecast' ), $names[ array_search( max( array_column( $week, 'avg' ) ), array_column( $week, 'avg' ), true ) ] ?? '—', '' ),
@@ -527,9 +641,10 @@ final class TrafficPage {
 		if ( $non_zero < 8 && 'visits' !== $metric ) {
 			echo '<div class="notice notice-warning inline" style="border-radius:12px"><p>';
 			printf(
+				/* translators: %1$d: periods with sales, %2$d: total periods. */
 				esc_html__( 'Dati radi: solo %1$d periodi con vendite su %2$d. La previsione è mostrata ma va letta con cautela.', 'immens-forecast' ),
-				$non_zero,
-				count( $series )
+				(int) $non_zero,
+				(int) count( $series )
 			);
 			echo '</p></div>';
 		}
@@ -539,9 +654,9 @@ final class TrafficPage {
 		$fc = self::forecast( $series, 12 );
 
 		// simulatore
-		$growth  = isset( $_GET['growth'] ) ? max( -50, min( 50, (float) $_GET['growth'] ) ) : 0.0;
-		$shift   = isset( $_GET['shift'] ) ? max( -50, min( 100, (float) $_GET['shift'] ) ) : 0.0;
-		$scen    = array();
+		$growth = isset( $_GET['growth'] ) ? max( -50, min( 50, (float) $_GET['growth'] ) ) : 0.0;
+		$shift  = isset( $_GET['shift'] ) ? max( -50, min( 100, (float) $_GET['shift'] ) ) : 0.0;
+		$scen   = array();
 		if ( $fc && ! empty( $fc['median'] ) && ( 0.0 !== $growth || 0.0 !== $shift ) ) {
 			$last_hist = (float) end( $series )['value'];
 			$steps     = count( $fc['median'] );
@@ -550,7 +665,7 @@ final class TrafficPage {
 				$scen[] = array( 'value' => round( (float) $fc['median'][ $i ] * $factor, 2 ) );
 			}
 		}
-		echo self::chart( $series, $fc, $unit, $scen );
+		echo wp_kses_post( self::chart( $series, $fc, $unit, $scen ) );
 		if ( $fc && ! empty( $fc['back'] ) ) {
 			$actual = array_slice( array_column( $series, 'value' ), -count( $fc['back'] ) );
 			$err    = 0.0;
@@ -558,14 +673,15 @@ final class TrafficPage {
 			foreach ( $fc['back'] as $i => $pv ) {
 				if ( isset( $actual[ $i ] ) && $actual[ $i ] > 0 ) {
 					$err += abs( $pv - $actual[ $i ] ) / $actual[ $i ];
-					$cnt++;
+					++$cnt;
 				}
 			}
 			if ( $cnt ) {
 				echo '<p class="if-note" style="margin-top:8px">' . sprintf(
+					/* translators: %1$d: number of periods, %2$s: average deviation percentage. */
 					esc_html__( 'Verifica del modello sui %1$d periodi più recenti: scostamento medio %2$s%%.', 'immens-forecast' ),
-					$cnt,
-					number_format_i18n( $err / $cnt * 100, 1 )
+					(int) $cnt,
+					esc_html( number_format_i18n( $err / $cnt * 100, 1 ) )
 				) . '</p>';
 			}
 		} else {
@@ -583,19 +699,29 @@ final class TrafficPage {
 			echo '<div><label class="if-label" style="display:block;margin-bottom:4px">' . esc_html__( 'Variazione una tantum', 'immens-forecast' ) . '</label>';
 			echo '<input type="number" name="shift" value="' . esc_attr( (string) $shift ) . '" min="-50" max="100" step="1" style="width:90px"> <span class="if-note">%</span></div>';
 			echo '<button type="submit" class="button button-primary">' . esc_html__( 'Simula', 'immens-forecast' ) . '</button>';
-			echo '<a class="if-chip" href="' . esc_url( add_query_arg( array( 'page' => self::SLUG, 'metric' => $metric, 'days' => $days ), admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'Azzera', 'immens-forecast' ) . '</a>';
+			echo '<a class="if-chip" href="' . esc_url(
+				add_query_arg(
+					array(
+						'page'   => self::SLUG,
+						'metric' => $metric,
+						'days'   => $days,
+					),
+					admin_url( 'admin.php' )
+				)
+			) . '">' . esc_html__( 'Azzera', 'immens-forecast' ) . '</a>';
 			echo '</form>';
 			if ( $scen ) {
-				$last_fc  = (float) end( $fc['median'] );
-				$last_sc  = (float) end( $scen )['value'];
-				$delta    = $last_fc > 0 ? round( ( $last_sc - $last_fc ) / $last_fc * 100, 1 ) : null;
+				$last_fc = (float) end( $fc['median'] );
+				$last_sc = (float) end( $scen )['value'];
+				$delta   = $last_fc > 0 ? round( ( $last_sc - $last_fc ) / $last_fc * 100, 1 ) : null;
 				echo '<p class="if-note" style="margin-top:10px">';
 				printf(
+					/* translators: %1$s: last forecast value, %2$s: unit, %3$s: last actual value, %4$s: delta percentage. */
 					esc_html__( 'Scenario: ultimo valore previsto %1$s%2$s invece di %3$s%2$s (%4$s). È una simulazione, non una previsione.', 'immens-forecast' ),
 					esc_html( self::num( $last_sc ) ),
 					esc_html( $unit ),
 					esc_html( self::num( $last_fc ) ),
-					null === $delta ? '—' : esc_html( ( $delta > 0 ? '+' : '' ) . $delta . '%' )
+					null === $delta ? '&mdash;' : esc_html( ( $delta > 0 ? '+' : '' ) . $delta . '%' )
 				);
 				echo '</p>';
 			}

@@ -58,7 +58,7 @@ final class Ga4Settings {
 				}
 			}
 		} else {
-			$existing = get_option( 'immens_forecast_ga4', array() );
+			$existing                        = get_option( 'immens_forecast_ga4', array() );
 			$clean['service_account']        = isset( $existing['service_account'] ) ? (string) $existing['service_account'] : '';
 			$clean['service_account_cipher'] = isset( $existing['service_account_cipher'] ) ? (string) $existing['service_account_cipher'] : '';
 		}
@@ -70,7 +70,10 @@ final class Ga4Settings {
 		update_option( 'immens_forecast_ga4', $clean );
 		delete_transient( 'immens_fc_ga4_token' );
 
-		$args = array( 'page' => self::SLUG, 'saved' => '' === $error ? '1' : '0' );
+		$args = array(
+			'page'  => self::SLUG,
+			'saved' => '' === $error ? '1' : '0',
+		);
 		if ( $error ) {
 			$args['msg'] = rawurlencode( $error );
 		}
@@ -88,7 +91,10 @@ final class Ga4Settings {
 				require_once $f;
 			}
 		}
-		$creds     = class_exists( 'ImmensForecast\\Traffic\\Ga4' ) ? \ImmensForecast\Traffic\Ga4::creds() : array( 'property_id' => '', 'service_account' => '' );
+		$creds      = class_exists( 'ImmensForecast\\Traffic\\Ga4' ) ? \ImmensForecast\Traffic\Ga4::creds() : array(
+			'property_id'     => '',
+			'service_account' => '',
+		);
 		$configured = class_exists( 'ImmensForecast\\Traffic\\Ga4' ) && \ImmensForecast\Traffic\Ga4::is_configured();
 		$sk         = class_exists( 'ImmensForecast\\Traffic\\Ga4' ) ? \ImmensForecast\Traffic\Ga4::property_from_sitekit() : '';
 
@@ -107,8 +113,10 @@ final class Ga4Settings {
 		if ( $configured ) {
 			$test = \ImmensForecast\Traffic\Ga4::daily( 'sessions' );
 			if ( is_wp_error( $test ) ) {
+				/* translators: %s: error message returned by the Google API. */
 				echo '<div class="notice notice-error inline"><p>' . esc_html( sprintf( __( 'Configurato ma non funzionante: %s', 'immens-forecast' ), $test->get_error_message() ) ) . '</p></div>';
 			} else {
+				/* translators: %d: number of days returned by the GA4 report. */
 				echo '<div class="notice notice-success inline"><p>' . esc_html( sprintf( __( 'Connesso: %d giorni di dati letti dalla proprietà.', 'immens-forecast' ), count( $test ) ) ) . '</p></div>';
 			}
 		}
@@ -123,6 +131,7 @@ final class Ga4Settings {
 		echo '<input type="text" id="if-property" name="property_id" class="regular-text" value="' . esc_attr( $creds['property_id'] ) . '" placeholder="123456789">';
 		echo '<p class="description">' . esc_html__( 'Solo le cifre, da GA4 → Amministrazione → Impostazioni proprietà.', 'immens-forecast' ) . '</p>';
 		if ( $sk ) {
+			/* translators: %s: GA4 property ID detected from Site Kit. */
 			echo '<p class="description">' . esc_html( sprintf( __( 'Site Kit indica la proprietà %s: puoi usarla.', 'immens-forecast' ), $sk ) ) . '</p>';
 		}
 		echo '</td></tr>';

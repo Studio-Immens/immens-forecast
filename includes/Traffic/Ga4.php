@@ -83,15 +83,22 @@ final class Ga4 {
 		if ( is_string( $cached ) && '' !== $cached ) {
 			return $cached;
 		}
-		$c = self::creds();
+		$c  = self::creds();
 		$sa = json_decode( $c['service_account'], true );
 		if ( ! is_array( $sa ) || empty( $sa['client_email'] ) || empty( $sa['private_key'] ) ) {
 			return new \WP_Error( 'ga4_creds', __( 'Credenziali del service account non valide.', 'immens-forecast' ) );
 		}
 
-		$now    = time();
-		$header = self::b64( wp_json_encode( array( 'alg' => 'RS256', 'typ' => 'JWT' ) ) );
-		$claim  = self::b64(
+		$now      = time();
+		$header   = self::b64(
+			wp_json_encode(
+				array(
+					'alg' => 'RS256',
+					'typ' => 'JWT',
+				)
+			)
+		);
+		$claim    = self::b64(
 			wp_json_encode(
 				array(
 					'iss'   => $sa['client_email'],
@@ -157,8 +164,8 @@ final class Ga4 {
 			$from = gmdate( 'Y-m-d', strtotime( $to . ' -365 days' ) );
 		}
 
-		$url  = 'https://analyticsdata.googleapis.com/v1beta/properties/' . $c['property_id'] . ':runReport';
-		$res  = wp_remote_post(
+		$url = 'https://analyticsdata.googleapis.com/v1beta/properties/' . $c['property_id'] . ':runReport';
+		$res = wp_remote_post(
 			$url,
 			array(
 				'timeout' => 45,
@@ -168,7 +175,12 @@ final class Ga4 {
 				),
 				'body'    => wp_json_encode(
 					array(
-						'dateRanges' => array( array( 'startDate' => $from, 'endDate' => $to ) ),
+						'dateRanges' => array(
+							array(
+								'startDate' => $from,
+								'endDate'   => $to,
+							),
+						),
 						'metrics'    => array( array( 'name' => $metric ) ),
 						'dimensions' => array( array( 'name' => 'date' ) ),
 						'limit'      => 100000,
@@ -191,11 +203,17 @@ final class Ga4 {
 			if ( strlen( $d ) === 8 ) {
 				$d = substr( $d, 0, 4 ) . '-' . substr( $d, 4, 2 ) . '-' . substr( $d, 6, 2 );
 			}
-			$out[] = array( 'date' => $d, 'value' => (float) $row['metricValues'][0]['value'] );
+			$out[] = array(
+				'date'  => $d,
+				'value' => (float) $row['metricValues'][0]['value'],
+			);
 		}
-		usort( $out, function ( $a, $b ) {
-			return strcmp( $a['date'], $b['date'] );
-		} );
+		usort(
+			$out,
+			function ( $a, $b ) {
+				return strcmp( $a['date'], $b['date'] );
+			}
+		);
 		return $out;
 	}
 

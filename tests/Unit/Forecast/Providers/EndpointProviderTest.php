@@ -110,7 +110,7 @@ final class EndpointProviderTest extends TestCase {
 				),
 			),
 		);
-		Functions\when( 'wp_remote_post' )->justReturn(
+		Functions\when( 'wp_safe_remote_post' )->justReturn(
 			array(
 				'response' => array( 'code' => 200 ),
 				'body'     => json_encode( $payload ),
@@ -130,7 +130,7 @@ final class EndpointProviderTest extends TestCase {
 
 	public function test_forecast_unauthorized_error(): void {
 		$this->configure( array( 'endpoint_url' => 'https://forecast.example.com' ) );
-		Functions\when( 'wp_remote_post' )->justReturn(
+		Functions\when( 'wp_safe_remote_post' )->justReturn(
 			array(
 				'response' => array( 'code' => 401 ),
 				'body'     => '',
@@ -144,7 +144,7 @@ final class EndpointProviderTest extends TestCase {
 
 	public function test_forecast_http_error(): void {
 		$this->configure( array( 'endpoint_url' => 'https://forecast.example.com' ) );
-		Functions\when( 'wp_remote_post' )->justReturn(
+		Functions\when( 'wp_safe_remote_post' )->justReturn(
 			array(
 				'response' => array( 'code' => 500 ),
 				'body'     => 'boom',
@@ -159,7 +159,7 @@ final class EndpointProviderTest extends TestCase {
 
 	public function test_forecast_429_exposes_retry_after(): void {
 		$this->configure( array( 'endpoint_url' => 'https://forecast.example.com' ) );
-		Functions\when( 'wp_remote_post' )->justReturn(
+		Functions\when( 'wp_safe_remote_post' )->justReturn(
 			array(
 				'response' => array( 'code' => 429 ),
 				'headers'  => array( 'retry-after' => '42' ),
@@ -176,7 +176,7 @@ final class EndpointProviderTest extends TestCase {
 
 	public function test_forecast_429_without_retry_after(): void {
 		$this->configure( array( 'endpoint_url' => 'https://forecast.example.com' ) );
-		Functions\when( 'wp_remote_post' )->justReturn(
+		Functions\when( 'wp_safe_remote_post' )->justReturn(
 			array(
 				'response' => array( 'code' => 429 ),
 				'body'     => '',
@@ -191,7 +191,7 @@ final class EndpointProviderTest extends TestCase {
 
 	public function test_forecast_429_ignores_non_numeric_retry_after(): void {
 		$this->configure( array( 'endpoint_url' => 'https://forecast.example.com' ) );
-		Functions\when( 'wp_remote_post' )->justReturn(
+		Functions\when( 'wp_safe_remote_post' )->justReturn(
 			array(
 				'response' => array( 'code' => 429 ),
 				'headers'  => array( 'retry-after' => 'soon' ),
@@ -206,7 +206,7 @@ final class EndpointProviderTest extends TestCase {
 
 	public function test_forecast_bad_response(): void {
 		$this->configure( array( 'endpoint_url' => 'https://forecast.example.com' ) );
-		Functions\when( 'wp_remote_post' )->justReturn(
+		Functions\when( 'wp_safe_remote_post' )->justReturn(
 			array(
 				'response' => array( 'code' => 200 ),
 				'body'     => 'not-json',
@@ -220,7 +220,7 @@ final class EndpointProviderTest extends TestCase {
 
 	public function test_forecast_timeout_error(): void {
 		$this->configure( array( 'endpoint_url' => 'https://forecast.example.com' ) );
-		Functions\when( 'wp_remote_post' )->justReturn( new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out after 60001 milliseconds' ) );
+		Functions\when( 'wp_safe_remote_post' )->justReturn( new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out after 60001 milliseconds' ) );
 
 		$result = ( new EndpointProvider() )->forecast( array( array( 'id' => 'revenue', 'values' => array( 1.0 ) ) ), 2, array() );
 
@@ -231,7 +231,7 @@ final class EndpointProviderTest extends TestCase {
 
 	public function test_forecast_unreachable_error(): void {
 		$this->configure( array( 'endpoint_url' => 'https://forecast.example.com' ) );
-		Functions\when( 'wp_remote_post' )->justReturn( new \WP_Error( 'http_request_failed', 'cURL error 6: Could not resolve host' ) );
+		Functions\when( 'wp_safe_remote_post' )->justReturn( new \WP_Error( 'http_request_failed', 'cURL error 6: Could not resolve host' ) );
 
 		$result = ( new EndpointProvider() )->forecast( array( array( 'id' => 'revenue', 'values' => array( 1.0 ) ) ), 2, array() );
 
@@ -249,7 +249,7 @@ final class EndpointProviderTest extends TestCase {
 			)
 		);
 		$captured = array();
-		Functions\when( 'wp_remote_post' )->alias(
+		Functions\when( 'wp_safe_remote_post' )->alias(
 			static function ( $url, $args ) use ( &$captured ) {
 				$captured = array(
 					'url'  => $url,
@@ -278,7 +278,7 @@ final class EndpointProviderTest extends TestCase {
 
 	public function test_health_success(): void {
 		$this->configure( array( 'endpoint_url' => 'https://forecast.example.com' ) );
-		Functions\when( 'wp_remote_get' )->justReturn(
+		Functions\when( 'wp_safe_remote_get' )->justReturn(
 			array(
 				'response' => array( 'code' => 200 ),
 				'body'     => json_encode( array( 'status' => 'ok' ) ),
@@ -293,7 +293,7 @@ final class EndpointProviderTest extends TestCase {
 
 	public function test_health_http_error(): void {
 		$this->configure( array( 'endpoint_url' => 'https://forecast.example.com' ) );
-		Functions\when( 'wp_remote_get' )->justReturn(
+		Functions\when( 'wp_safe_remote_get' )->justReturn(
 			array(
 				'response' => array( 'code' => 503 ),
 				'body'     => '',
@@ -307,7 +307,7 @@ final class EndpointProviderTest extends TestCase {
 
 	public function test_models_returns_normalized_list(): void {
 		$this->configure( array( 'endpoint_url' => 'https://forecast.example.com' ) );
-		Functions\when( 'wp_remote_get' )->justReturn(
+		Functions\when( 'wp_safe_remote_get' )->justReturn(
 			array(
 				'response' => array( 'code' => 200 ),
 				'body'     => json_encode(
@@ -333,7 +333,7 @@ final class EndpointProviderTest extends TestCase {
 
 	public function test_models_http_error(): void {
 		$this->configure( array( 'endpoint_url' => 'https://forecast.example.com' ) );
-		Functions\when( 'wp_remote_get' )->justReturn(
+		Functions\when( 'wp_safe_remote_get' )->justReturn(
 			array(
 				'response' => array( 'code' => 500 ),
 				'body'     => '',

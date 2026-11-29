@@ -38,8 +38,15 @@ final class SeriesBuilder {
 
 		$dow = array();
 		foreach ( array_merge( $dates, $future ) as $date ) {
-			$timestamp = strtotime( $date );
-			$dow[]     = ( false === $timestamp ) ? 0 : (int) gmdate( 'w', $timestamp );
+			// strtotime( 'Y-m-d' ) interpreta la mezzanotte nel fuso del sito:
+			// convertita con gmdate() slitta al giorno precedente in ogni fuso a
+			// est di UTC, sfasando il giorno della settimana (dow) di uno.
+			try {
+				$utc  = new \DateTimeImmutable( (string) $date, new \DateTimeZone( 'UTC' ) );
+				$dow[] = (int) $utc->format( 'w' );
+			} catch ( \Exception $e ) {
+				$dow[] = 0;
+			}
 		}
 
 		return array(
@@ -63,17 +70,21 @@ final class SeriesBuilder {
 	 * @return string[]
 	 */
 	public static function future_dates( string $last_date, string $granularity, int $horizon ): array {
-		$step   = ( 'week' === $granularity ) ? '+7 days' : '+1 day';
-		$cursor = $last_date;
-		$out    = array();
+		$step_days = ( 'week' === $granularity ) ? 7 : 1;
+		$out       = array();
+
+		// strtotime( $cursor . ' +1 day' ) non avanza su tutte le build di PHP
+		// (il singolare "day" non viene sempre interpretato) e produceva date
+		// ripetute. DateTime::modify è deterministico.
+		try {
+			$cursor = new \DateTimeImmutable( $last_date, new \DateTimeZone( 'UTC' ) );
+		} catch ( \Exception $e ) {
+			return $out;
+		}
 
 		for ( $i = 0; $i < $horizon; $i++ ) {
-			$timestamp = strtotime( $cursor . ' ' . $step );
-			if ( false === $timestamp ) {
-				break;
-			}
-			$cursor = gmdate( 'Y-m-d', $timestamp );
-			$out[]  = $cursor;
+			$cursor = $cursor->modify( '+' . $step_days . ' days' );
+			$out[]  = $cursor->format( 'Y-m-d' );
 		}
 		return $out;
 	}

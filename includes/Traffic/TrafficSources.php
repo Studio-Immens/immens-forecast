@@ -27,7 +27,11 @@ class MA_Traffic {
 	 * @return array{ koko: bool, wp_statistics: bool, ga4: bool }
 	 */
 	public static function detect( $db = null ) {
-		$out = array( 'koko' => false, 'wp_statistics' => false, 'ga4' => false );
+		$out = array(
+			'koko'          => false,
+			'wp_statistics' => false,
+			'ga4'           => false,
+		);
 		if ( ! $db ) {
 			return $out;
 		}
@@ -36,7 +40,7 @@ class MA_Traffic {
 		// Koko v2 usa koko_analytics_site_stats, la v1 usava koko_analytics_visits.
 		foreach ( array( 'koko_analytics_site_stats', 'koko_analytics_visits' ) as $candidate ) {
 			if ( $db->get_var( $db->prepare( 'SHOW TABLES LIKE %s', $prefix . $candidate ) ) ) {
-				$cols = $db->get_col( "SHOW COLUMNS FROM `{$prefix}{$candidate}`" );
+				$cols        = $db->get_col( "SHOW COLUMNS FROM `{$prefix}{$candidate}`" );
 				$out['koko'] = in_array( 'date', $cols, true ) && ( in_array( 'visitors', $cols, true ) || in_array( 'pageviews', $cols, true ) );
 				break;
 			}
@@ -45,7 +49,7 @@ class MA_Traffic {
 		// WP Statistics <=13: statistics_visit (aggregato). >=14: statistics_visitor (una riga per visitatore).
 		foreach ( array( 'statistics_visit', 'statistics_visitor' ) as $candidate ) {
 			if ( $db->get_var( $db->prepare( 'SHOW TABLES LIKE %s', $prefix . $candidate ) ) ) {
-				$cols = $db->get_col( "SHOW COLUMNS FROM `{$prefix}{$candidate}`" );
+				$cols                 = $db->get_col( "SHOW COLUMNS FROM `{$prefix}{$candidate}`" );
 				$out['wp_statistics'] = in_array( 'last_counter', $cols, true );
 				break;
 			}
@@ -115,7 +119,7 @@ class MA_Traffic {
 			if ( ! $metric ) {
 				return array();
 			}
-			$sql  = $db->prepare(
+			$sql = $db->prepare(
 				"SELECT `last_counter` AS d, `{$metric}` AS v FROM `{$table}` WHERE `last_counter` BETWEEN %s AND %s ORDER BY `last_counter` ASC",
 				$from,
 				$to
@@ -146,7 +150,10 @@ class MA_Traffic {
 			if ( ! $d || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d ) ) {
 				continue;
 			}
-			$out[] = array( 'date' => $d, 'value' => (int) $r['v'] );
+			$out[] = array(
+				'date'  => $d,
+				'value' => (int) $r['v'],
+			);
 		}
 		return $out;
 	}
@@ -197,9 +204,12 @@ class MA_Traffic {
 	 */
 	public static function peaks( array $profile, $n = 3 ) {
 		$sorted = $profile;
-		usort( $sorted, function ( $a, $b ) {
-			return $b['index'] <=> $a['index'];
-		} );
+		usort(
+			$sorted,
+			function ( $a, $b ) {
+				return $b['index'] <=> $a['index'];
+			}
+		);
 		return array(
 			'high' => array_slice( $sorted, 0, $n ),
 			'low'  => array_slice( array_reverse( $sorted ), 0, $n ),
@@ -217,17 +227,23 @@ class MA_Traffic {
 			if ( ! $ts ) {
 				continue;
 			}
-			$d = (int) date( 'N', $ts );
+			$d          = (int) gmdate( 'N', $ts );
 			$sum[ $d ] += $p['value'];
-			$cnt[ $d ]++;
+			++$cnt[ $d ];
 		}
 		$out = array();
 		for ( $d = 1; $d <= 7; $d++ ) {
 			$out[ $d ] = $cnt[ $d ] ? round( $sum[ $d ] / $cnt[ $d ], 1 ) : 0.0;
 		}
-		$max = max( $out ) ?: 1;
+		$max = max( $out );
+		if ( $max <= 0 ) {
+			$max = 1;
+		}
 		foreach ( $out as $d => $v ) {
-			$out[ $d ] = array( 'avg' => $v, 'index' => round( $v / $max * 100, 1 ) );
+			$out[ $d ] = array(
+				'avg'   => $v,
+				'index' => round( $v / $max * 100, 1 ),
+			);
 		}
 		return $out;
 	}
@@ -236,7 +252,7 @@ class MA_Traffic {
 	 * Confronto anno su anno sullo stesso intervallo di calendario.
 	 */
 	public static function year_over_year( array $series, $year, $month_from = 1, $month_to = 12 ) {
-		$cur = 0;
+		$cur  = 0;
 		$prev = 0;
 		foreach ( $series as $p ) {
 			$y = (int) substr( $p['date'], 0, 4 );

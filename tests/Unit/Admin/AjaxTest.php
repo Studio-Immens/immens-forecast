@@ -323,7 +323,7 @@ final class AjaxTest extends TestCase {
 				return true;
 			}
 		);
-		Functions\when( 'wp_remote_get' )->justReturn(
+		Functions\when( 'wp_safe_remote_get' )->justReturn(
 			array(
 				'response' => array( 'code' => 200 ),
 				'body'     => '{"status":"ok"}',
@@ -362,7 +362,7 @@ final class AjaxTest extends TestCase {
 		Functions\when( 'current_user_can' )->justReturn( true );
 		Functions\when( 'apply_filters' )->returnArg( 2 );
 		Functions\when( 'update_option' )->justReturn( true );
-		Functions\when( 'wp_remote_get' )->justReturn(
+		Functions\when( 'wp_safe_remote_get' )->justReturn(
 			array(
 				'response' => array( 'code' => 200 ),
 				'body'     => '{"models":[{"alias":"28m","hub_id":"a/28m"},{"alias":"209m"}]}',
@@ -393,7 +393,7 @@ final class AjaxTest extends TestCase {
 		Functions\when( 'current_user_can' )->justReturn( true );
 		Functions\when( 'apply_filters' )->returnArg( 2 );
 		Functions\when( 'update_option' )->justReturn( true );
-		Functions\when( 'wp_remote_get' )->justReturn( new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' ) );
+		Functions\when( 'wp_safe_remote_get' )->justReturn( new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' ) );
 		$this->capture();
 		$_POST = array( 'endpoint_url' => 'https://forecast.example.com' );
 
