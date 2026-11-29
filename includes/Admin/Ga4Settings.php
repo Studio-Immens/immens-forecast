@@ -36,8 +36,9 @@ final class Ga4Settings {
 		$json     = isset( $_POST['service_account'] ) ? trim( wp_unslash( (string) $_POST['service_account'] ) ) : '';
 
 		$clean = array(
-			'property_id'     => $property,
-			'service_account' => '',
+			'property_id'            => $property,
+			'service_account'        => '',
+			'service_account_cipher' => '',
 		);
 		$error = '';
 		if ( '' !== $json ) {
@@ -45,14 +46,25 @@ final class Ga4Settings {
 			if ( ! is_array( $decoded ) || empty( $decoded['client_email'] ) || empty( $decoded['private_key'] ) ) {
 				$error = __( 'Il JSON non è una chiave di service account valida (servono client_email e private_key).', 'immens-forecast' );
 			} else {
-				$clean['service_account'] = wp_json_encode( $decoded );
+				// Il JSON contiene una chiave privata RSA: la salviamo cifrata,
+				// come già facciamo per il token dell'endpoint. In chiaro finirebbe
+				// in ogni dump del DB e in ogni backup.
+				$payload = wp_json_encode( $decoded );
+				$crypto  = new \ImmensForecast\Forecast\Crypto();
+				if ( $crypto->has_method() ) {
+					$clean['service_account_cipher'] = $crypto->encrypt( $payload );
+				} else {
+					$clean['service_account'] = $payload;
+				}
 			}
 		} else {
 			$existing = get_option( 'immens_forecast_ga4', array() );
-			$clean['service_account'] = isset( $existing['service_account'] ) ? (string) $existing['service_account'] : '';
+			$clean['service_account']        = isset( $existing['service_account'] ) ? (string) $existing['service_account'] : '';
+			$clean['service_account_cipher'] = isset( $existing['service_account_cipher'] ) ? (string) $existing['service_account_cipher'] : '';
 		}
 		if ( isset( $_POST['clear_key'] ) && '' === $json ) {
-			$clean['service_account'] = '';
+			$clean['service_account']        = '';
+			$clean['service_account_cipher'] = '';
 		}
 
 		update_option( 'immens_forecast_ga4', $clean );

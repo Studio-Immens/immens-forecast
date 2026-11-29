@@ -3,7 +3,7 @@
  * Plugin Name:       Immens Forecast â€“ Sales & Time Series Forecasting
  * Plugin URI:        https://studioimmens.com/plugins/immens-forecast
  * Description:       Forecast sales and time series (WooCommerce or custom datasets) with an offline baseline model or any external forecasting endpoint you connect.
- * Version:           0.1.0
+ * Version:           0.1.1
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Studio Immens
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'IMMENS_FORECAST_VERSION', '0.1.0' );
+define( 'IMMENS_FORECAST_VERSION', '0.1.1' );
 define( 'IMMENS_FORECAST_FILE', __FILE__ );
 define( 'IMMENS_FORECAST_PATH', plugin_dir_path( __FILE__ ) );
 define( 'IMMENS_FORECAST_URL', plugin_dir_url( __FILE__ ) );

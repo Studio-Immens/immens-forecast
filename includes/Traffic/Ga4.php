@@ -30,9 +30,24 @@ final class Ga4 {
 	 */
 	public static function creds() {
 		$o = get_option( self::OPTION, array() );
+
+		$service_account = '';
+		if ( isset( $o['service_account_cipher'] ) && '' !== (string) $o['service_account_cipher'] ) {
+			// Nuovo formato: JSON del service account cifrato a riposo.
+			$crypto = new \ImmensForecast\Forecast\Crypto();
+			$plain  = $crypto->has_method() ? $crypto->decrypt( (string) $o['service_account_cipher'] ) : '';
+			if ( is_string( $plain ) && '' !== $plain ) {
+				$service_account = $plain;
+			}
+		}
+		if ( '' === $service_account && isset( $o['service_account'] ) ) {
+			// Formato legacy in chiaro, ancora presente su installazioni esistenti.
+			$service_account = (string) $o['service_account'];
+		}
+
 		return array(
 			'property_id'     => isset( $o['property_id'] ) ? preg_replace( '/\D/', '', (string) $o['property_id'] ) : '',
-			'service_account' => isset( $o['service_account'] ) ? (string) $o['service_account'] : '',
+			'service_account' => $service_account,
 		);
 	}
 

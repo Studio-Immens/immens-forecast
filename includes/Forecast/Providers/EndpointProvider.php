@@ -91,7 +91,7 @@ final class EndpointProvider implements ProviderInterface {
 			: (string) Settings::get( 'endpoint_model', self::DEFAULT_MODEL );
 		$levels = $this->normalize_levels( isset( $options['quantiles'] ) ? $options['quantiles'] : null );
 
-		$response = wp_remote_post(
+		$response = wp_safe_remote_post(
 			$base . '/v1/forecast',
 			array(
 				'timeout'   => $this->timeout(),
@@ -120,7 +120,7 @@ final class EndpointProvider implements ProviderInterface {
 			return new \WP_Error( 'immens_forecast_provider_unavailable', __( 'No endpoint URL is configured.', 'immens-forecast' ) );
 		}
 
-		$response = wp_remote_get(
+		$response = wp_safe_remote_get(
 			$base . '/health',
 			array(
 				'timeout'   => $this->timeout(),
@@ -408,7 +408,7 @@ final class EndpointProvider implements ProviderInterface {
 			return new \WP_Error( 'immens_forecast_provider_unavailable', __( 'No endpoint URL is configured.', 'immens-forecast' ) );
 		}
 
-		$response = wp_remote_get(
+		$response = wp_safe_remote_get(
 			$base . '/v1/models',
 			array(
 				'timeout'   => $this->timeout(),

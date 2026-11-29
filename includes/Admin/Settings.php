@@ -233,10 +233,36 @@ final class Settings {
 	 */
 	private static function sanitize_url( string $url ): string {
 		$url    = esc_url_raw( trim( $url ) );
-		$scheme = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
+		$parts  = wp_parse_url( $url );
+		$scheme = strtolower( (string) ( $parts['scheme'] ?? '' ) );
 		if ( ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
 			return '';
 		}
+
+		// L'endpoint viene chiamato con wp_remote_* e riceve il token in
+		// Authorization. Un host loopback o link-local permetterebbe di
+		// raggiungere servizi interni e di esfiltrare il token, quindi lo
+		// rifiutiamo già al salvataggio.
+		$host = (string) ( $parts['host'] ?? '' );
+		if ( '' === $host ) {
+			return '';
+		}
+		$host = strtolower( trim( $host, '[]' ) );
+		if ( in_array( $host, array( 'localhost', '::1' ), true ) ) {
+			return '';
+		}
+		if ( preg_match( '/^127\./', $host ) || preg_match( '/^169\.254\./', $host ) ) {
+			return '';
+		}
+		if ( filter_var( $host, FILTER_VALIDATE_IP )
+			&& ! filter_var( $host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
+			// IP privato o riservato: consentito solo su ambienti di sviluppo
+			// espliciti, perché un endpoint self-hosted in rete locale è legittimo.
+			if ( ! in_array( wp_get_environment_type(), array( 'local', 'development' ), true ) ) {
+				return '';
+			}
+		}
+
 		return rtrim( $url, '/' );
 	}
 }
